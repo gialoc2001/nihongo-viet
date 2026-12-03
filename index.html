@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101827">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Nihongo Việt">
+  <link rel="manifest" href="manifest.webmanifest">
+  <title>Nihongo Việt — Phiên dịch Nhật Việt</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1220;--panel:#131e30;--muted:#9eacc0;--line:#26354b;--accent:#75e0b2;--blue:#8db8ff}
+    *{box-sizing:border-box} body{margin:0;background:linear-gradient(160deg,#14243a,#0b1220 55%);color:#f3f6fb;font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+    main{max-width:720px;margin:auto;padding:22px 16px calc(32px + env(safe-area-inset-bottom))}
+    header{display:flex;align-items:center;gap:12px;margin:6px 0 22px}.logo{width:46px;height:46px;border-radius:15px;background:#203b52;display:grid;place-items:center;font-size:24px}
+    h1{font-size:21px;margin:0} header p{margin:4px 0 0;color:var(--muted);font-size:13px}
+    .status{margin-left:auto;font-size:12px;border:1px solid var(--line);padding:7px 10px;border-radius:999px;color:var(--accent);white-space:nowrap}
+    .card{background:rgba(19,30,48,.94);border:1px solid var(--line);border-radius:20px;padding:17px;margin:14px 0;box-shadow:0 12px 35px #0002}
+    .label{font-size:13px;color:var(--muted);margin-bottom:10px;display:flex;justify-content:space-between}
+    .content{min-height:100px;font-size:19px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+    .placeholder{color:#718198}
+    .translated{color:var(--accent)}
+    .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+    button{border:0;border-radius:15px;padding:15px 12px;font-size:15px;font-weight:650;background:#24364e;color:#fff;min-height:52px}
+    button.primary{background:var(--accent);color:#092016} button:disabled{opacity:.45}
+    .wide{width:100%}
+    .small{font-size:12px;color:var(--muted);line-height:1.5}
+    .progress{height:7px;background:#26354b;border-radius:99px;overflow:hidden;margin:12px 0}.bar{height:100%;width:0;background:var(--accent);transition:width .2s}
+    .notice{border:1px solid #5c4d2b;background:#302819;color:#f4d99a;padding:12px;border-radius:14px;font-size:13px;line-height:1.5}
+    .history-item{border-top:1px solid var(--line);padding:12px 0}.history-item:first-child{border-top:0}.history-item small{color:var(--muted)}
+    .history-item p{margin:5px 0;line-height:1.4}.history-item .vi{color:var(--accent)}
+    .row{display:flex;justify-content:space-between;align-items:center;gap:12px}.linkbtn{background:transparent;color:var(--blue);padding:7px}
+    @media(min-width:600px){main{padding-top:36px}.content{min-height:120px}}
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="logo">あ</div>
+    <div><h1>Nihongo Việt</h1><p>Phiên dịch giọng nói Nhật → Việt</p></div>
+    <div class="status" id="state">Chưa tải mô hình</div>
+  </header>
+
+  <section class="card">
+    <div class="label"><span>🎙 TIẾNG NHẬT</span><span id="duration">Sẵn sàng</span></div>
+    <div class="content placeholder" id="japanese">Bản chép tiếng Nhật sẽ xuất hiện ở đây…</div>
+  </section>
+  <section class="card">
+    <div class="label"><span>🇻🇳 BẢN DỊCH TIẾNG VIỆT</span><button class="linkbtn" id="copy" disabled>Chép</button></div>
+    <div class="content translated placeholder" id="vietnamese">Bản dịch tiếng Việt sẽ xuất hiện ở đây…</div>
+  </section>
+
+  <div class="actions">
+    <button class="primary" id="load">1. Tải mô hình</button>
+    <button id="record" disabled>🎤 Bắt đầu nghe</button>
+  </div>
+  <div class="progress"><div class="bar" id="bar"></div></div>
+  <p class="small" id="message">Lần đầu cần Internet để tải mô hình nhận diện và dịch. Sau khi tải xong, trình duyệt có thể lưu mô hình trên thiết bị để dùng lại khi offline.</p>
+
+  <div class="notice">
+    <b>Lưu ý về iPhone:</b> hãy mở trang bằng Safari qua HTTPS, cho phép quyền Micro và tải mô hình khi có Wi‑Fi. Dung lượng mô hình có thể lớn; khả năng chạy offline phụ thuộc bộ nhớ trống, phiên bản iOS/Safari và việc trình duyệt giữ bộ nhớ đệm.
+  </div>
+
+  <section class="card">
+    <div class="row"><b>Lịch sử phiên dịch</b><button class="linkbtn" id="clear">Xóa lịch sử</button></div>
+    <div id="history" class="small">Chưa có nội dung.</div>
+  </section>
+  <p class="small">Bản thử nghiệm chạy xử lý trong trình duyệt. Không gửi bản ghi âm lên máy chủ của ứng dụng. Không đóng Safari trong khi mô hình đang tải hoặc xử lý.</p>
+</main>
+<script type="module">
+import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2';
+
+env.allowLocalModels = false;
+env.useBrowserCache = true;
+
+const $ = id => document.getElementById(id);
+let asr = null, translator = null, busy = false;
+let history = JSON.parse(localStorage.getItem('nv-history') || '[]');
+
+function status(s){$('state').textContent=s}
+function message(s){$('message').textContent=s}
+function progress(v){$('bar').style.width=Math.max(0,Math.min(100,v))+'%'}
+function setText(id, value, placeholder=false){$(id).textContent=value;$(id).classList.toggle('placeholder',placeholder)}
+function renderHistory(){
+  const root=$('history');
+  if(!history.length){root.textContent='Chưa có nội dung.';return}
+  root.innerHTML='';
+  history.slice(0,20).forEach(item=>{
+    const div=document.createElement('div');div.className='history-item';
+    const date=document.createElement('small');date.textContent=new Date(item.t).toLocaleString('vi-VN');
+    const ja=document.createElement('p');ja.textContent=item.ja;
+    const vi=document.createElement('p');vi.className='vi';vi.textContent=item.vi;
+    div.append(date,ja,vi);root.append(div);
+  });
+}
+renderHistory();
+
+$('load').addEventListener('click', async()=>{
+  if(busy)return; busy=true; $('load').disabled=true; status('Đang tải…');
+  try{
+    message('Đang tải mô hình nhận diện tiếng Nhật Whisper… Có thể mất vài phút và cần nhiều dung lượng.');
+    asr=await pipeline('automatic-speech-recognition','onnx-community/whisper-tiny',{dtype:'q8',progress_callback:p=>{
+      if(p.status==='progress' && p.total) progress(p.progress);
+    }});
+    message('Đang tải mô hình dịch Nhật → Việt NLLB. Mô hình này khá lớn; vui lòng giữ Safari mở.');
+    translator=await pipeline('translation','Xenova/nllb-200-distilled-600M',{dtype:'q8',progress_callback:p=>{
+      if(p.status==='progress' && p.total) progress(p.progress);
+    }});
+    status('Sẵn sàng');progress(100);$('record').disabled=false;
+    message('Đã nạp mô hình. Nhấn “Bắt đầu nghe”, nói tiếng Nhật, rồi nhấn “Dừng & dịch”.');
+  }catch(e){
+    console.error(e);status('Lỗi tải mô hình');message('Không tải được mô hình: '+(e?.message||e)+'. Hãy kiểm tra Internet, dung lượng trống và thử lại.');
+  }finally{busy=false;$('load').disabled=false}
+});
+
+let stream=null, recorder=null, chunks=[], started=0, ticker=null;
+$('record').addEventListener('click',async()=>{
+  if(busy)return;
+  if(!recorder || recorder.state==='inactive'){
+    try{
+      stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      chunks=[];recorder=new MediaRecorder(stream);
+      recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+      recorder.onstop=processRecording;
+      recorder.start();started=Date.now();
+      $('record').textContent='⏹ Dừng & dịch';status('Đang nghe');
+      $('duration').textContent='Đang ghi âm…';
+      ticker=setInterval(()=>$('duration').textContent=Math.round((Date.now()-started)/1000)+' giây',500);
+    }catch(e){message('Không truy cập được micro. Hãy cấp quyền Micro cho Safari.')}
+  }else{
+    recorder.stop();stream.getTracks().forEach(t=>t.stop());clearInterval(ticker);
+    $('record').disabled=true;$('record').textContent='Đang xử lý…';status('Đang xử lý');
+  }
+});
+
+async function processRecording(){
+  busy=true;
+  try{
+    const blob=new Blob(chunks,{type:recorder.mimeType||'audio/mp4'});
+    const ctx=new (window.AudioContext||window.webkitAudioContext)();
+    const buffer=await ctx.decodeAudioData(await blob.arrayBuffer());
+    const mono=buffer.getChannelData(0);
+    const offlineCtx=new OfflineAudioContext(1,Math.ceil(buffer.duration*16000),16000);
+    const src=offlineCtx.createBufferSource();src.buffer=buffer;
+    const out=offlineCtx.createBuffer(1,Math.ceil(buffer.duration*16000),16000);
+    const channel=out.getChannelData(0);channel.set(mono.length===out.length?mono:resample(mono,buffer.sampleRate,16000));
+    src.buffer=out;src.connect(offlineCtx.destination);src.start();
+    const audio=await offlineCtx.startRendering();
+    const result=await asr(audio.getChannelData(0),{sampling_rate:16000,language:'japanese',task:'transcribe'});
+    const ja=(result.text||'').trim();
+    if(!ja)throw new Error('Không nhận diện được lời nói. Hãy thử nói rõ hơn và ghi âm lại.');
+    setText('japanese',ja);
+    message('Đang dịch sang tiếng Việt…');
+    const translated=await translator(ja,{src_lang:'jpn_Jpan',tgt_lang:'vie_Latn',max_new_tokens:256});
+    const vi=(translated?.[0]?.translation_text||'').trim();
+    setText('vietnamese',vi||'Chưa có bản dịch.');
+    $('copy').disabled=!vi;
+    history.unshift({ja,vi,t:Date.now()});history=history.slice(0,50);
+    localStorage.setItem('nv-history',JSON.stringify(history));renderHistory();
+    status('Hoàn tất');message('Đã dịch xong. Bạn có thể nghe đoạn tiếp theo.');
+  }catch(e){console.error(e);status('Có lỗi');message('Không xử lý được âm thanh: '+(e?.message||e))}
+  finally{busy=false;$('record').disabled=false;$('record').textContent='🎤 Bắt đầu nghe';$('duration').textContent='Sẵn sàng'}
+}
+function resample(input,from,to){
+  const length=Math.ceil(input.length*to/from),output=new Float32Array(length);
+  for(let i=0;i<length;i++){const pos=i*from/to,idx=Math.floor(pos),frac=pos-idx;output[i]=(input[idx]||0)*(1-frac)+(input[idx+1]||0)*frac}
+  return output;
+}
+$('copy').addEventListener('click',()=>navigator.clipboard?.writeText($('vietnamese').textContent));
+$('clear').addEventListener('click',()=>{history=[];localStorage.removeItem('nv-history');renderHistory()});
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(console.warn);
+</script>
+</body>
+</html>
